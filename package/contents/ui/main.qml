@@ -181,36 +181,38 @@ PlasmoidItem {
         return i18n("%1 h ago", Math.round(seconds / 3600))
     }
 
-    function colored(text, pct) {
-        if (!cfg.colorText || pct < cfg.warningThreshold) return text
-        return "<font color=\"" + severityColor(pct) + "\">" + text + "</font>"
+    function valueColor(pct) {
+        return cfg.colorText && pct >= cfg.warningThreshold ? severityColor(pct) : Kirigami.Theme.textColor
     }
 
-    // The pieces of text shown in the panel, as StyledText.
+    // The values shown in the panel. Each part: {kind, label, value, pct, icon};
+    // pct < 0 means the value is not a limit (cost, tokens).
     function panelParts() {
         const parts = []
-        const lbl = cfg.showLabels
         if (cfg.enableLimits) {
             if (cfg.showSession) {
-                let t = (lbl ? "5h " : "") + fmtPct(sessionPct)
+                let v = fmtPct(sessionPct)
                 if (cfg.showSessionReset && limits && limits.session)
-                    t += " ↻" + fmtUntil(limits.session.resets_at)
-                parts.push(colored(t, sessionPct))
+                    v += " ↻" + fmtUntil(limits.session.resets_at)
+                parts.push({ kind: "session", label: "5h", value: v, pct: sessionPct, icon: cfg.sessionIcon })
             }
             if (cfg.showWeekly) {
-                let t = (lbl ? "7d " : "") + fmtPct(weeklyPct)
+                let v = fmtPct(weeklyPct)
                 if (cfg.showWeeklyReset && limits && limits.weekly)
-                    t += " ↻" + fmtUntil(limits.weekly.resets_at)
-                parts.push(colored(t, weeklyPct))
+                    v += " ↻" + fmtUntil(limits.weekly.resets_at)
+                parts.push({ kind: "weekly", label: "7d", value: v, pct: weeklyPct, icon: cfg.weeklyIcon })
             }
             if (cfg.showWeeklyScoped && limits && limits.weekly_scoped) {
                 for (const s of limits.weekly_scoped)
-                    parts.push(colored((lbl ? s.name + " " : "") + fmtPct(s.percent), s.percent))
+                    parts.push({ kind: "scoped", label: s.name, value: fmtPct(s.percent), pct: s.percent,
+                                 icon: cfg.weeklyIcon })
             }
         }
         if (cfg.enableLocal && local) {
-            if (cfg.showTodayCost) parts.push(fmtCost(local.today.cost))
-            if (cfg.showTodayTokens) parts.push(fmtTokens(local.today.total))
+            if (cfg.showTodayCost)
+                parts.push({ kind: "cost", label: "", value: fmtCost(local.today.cost), pct: -1, icon: "" })
+            if (cfg.showTodayTokens)
+                parts.push({ kind: "tokens", label: "", value: fmtTokens(local.today.total), pct: -1, icon: "" })
         }
         return parts
     }

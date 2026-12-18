@@ -14,9 +14,13 @@ MouseArea {
     readonly property bool showText: root.cfg.displayMode !== 1 && parts.length > 0
     // Text-only mode with nothing selected would make the widget vanish.
     readonly property bool iconFallback: !showIcon && !showText
+    // Same size the system tray uses (22 px), smaller only if the panel is too thin.
+    readonly property int valueIconSize: Kirigami.Units.iconSizes.roundedIconSize(
+        Math.min(vertical ? width : height, Kirigami.Units.iconSizes.smallMedium))
 
-    Layout.minimumWidth: vertical ? -1 : grid.implicitWidth + Kirigami.Units.smallSpacing * 2
-    Layout.preferredWidth: vertical ? -1 : grid.implicitWidth + Kirigami.Units.smallSpacing * 2
+    // No horizontal padding: the panel already spaces widgets apart.
+    Layout.minimumWidth: vertical ? -1 : grid.implicitWidth
+    Layout.preferredWidth: vertical ? -1 : grid.implicitWidth
     Layout.minimumHeight: vertical ? grid.implicitHeight + Kirigami.Units.smallSpacing * 2 : -1
     Layout.preferredHeight: vertical ? grid.implicitHeight + Kirigami.Units.smallSpacing * 2 : -1
 
@@ -33,8 +37,9 @@ MouseArea {
         id: grid
         anchors.centerIn: parent
         flow: compact.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
-        columnSpacing: Kirigami.Units.smallSpacing
-        rowSpacing: 0
+        // Gap between values (5h, weekly, ...); the dot separator in text styles sits inside it.
+        columnSpacing: Kirigami.Units.largeSpacing
+        rowSpacing: compact.vertical ? Kirigami.Units.smallSpacing : 0
 
         // Same size as the system tray icons next to it.
         readonly property real iconSize: Kirigami.Units.iconSizes.roundedIconSize(
@@ -62,14 +67,58 @@ MouseArea {
             }
         }
 
-        PlasmaComponents.Label {
-            visible: compact.showText
-            Layout.alignment: Qt.AlignCenter
-            textFormat: Text.StyledText
-            text: compact.parts.join(compact.vertical ? "<br>" : " · ")
-            horizontalAlignment: Text.AlignHCenter
-            font: compact.vertical ? Kirigami.Theme.smallFont : Kirigami.Theme.defaultFont
-            wrapMode: Text.NoWrap
+        Repeater {
+            model: compact.showText ? compact.parts : []
+
+            delegate: RowLayout {
+                id: part
+                required property var modelData
+                required property int index
+
+                readonly property int style: root.cfg.labelStyle
+                readonly property bool useIcon: style === 1 && modelData.icon !== ""
+                readonly property bool useGauge: style === 2 && modelData.pct >= 0
+                // Text labels when chosen, or when the chosen icon/gauge doesn't apply to a limit.
+                readonly property bool useText: modelData.label !== "" && (style === 0
+                    || (modelData.kind === "scoped" && style !== 3)
+                    || (style === 1 && modelData.icon === "" && modelData.pct >= 0))
+
+                Layout.alignment: Qt.AlignCenter
+                spacing: Kirigami.Units.smallSpacing / 2
+
+                PlasmaComponents.Label {
+                    // Dot separator in text styles; icons and gauges separate values already.
+                    visible: part.index > 0 && !compact.vertical && (part.style === 0 || part.style === 3)
+                    text: "·"
+                    opacity: 0.6
+                    rightPadding: Kirigami.Units.smallSpacing
+                }
+
+                Kirigami.Icon {
+                    visible: part.useIcon
+                    source: part.modelData.icon
+                    Layout.preferredWidth: compact.valueIconSize
+                    Layout.preferredHeight: compact.valueIconSize
+                    Layout.alignment: Qt.AlignVCenter
+                }
+
+                UsageGauge {
+                    visible: part.useGauge
+                    single: true
+                    outerValue: part.modelData.pct
+                    outerColor: root.severityColor(part.modelData.pct, Kirigami.Theme.textColor)
+                    Layout.preferredWidth: compact.valueIconSize
+                    Layout.preferredHeight: compact.valueIconSize
+                    Layout.alignment: Qt.AlignVCenter
+                }
+
+                PlasmaComponents.Label {
+                    text: (part.useText ? part.modelData.label + " " : "") + part.modelData.value
+                    color: part.modelData.pct >= 0 ? root.valueColor(part.modelData.pct) : Kirigami.Theme.textColor
+                    font: compact.vertical ? Kirigami.Theme.smallFont : Kirigami.Theme.defaultFont
+                    wrapMode: Text.NoWrap
+                }
+            }
         }
     }
 }

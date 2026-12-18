@@ -16,22 +16,29 @@ PlasmaExtras.Representation {
 
     Layout.minimumWidth: Kirigami.Units.gridUnit * 20
     Layout.preferredWidth: Kirigami.Units.gridUnit * 24
-    Layout.preferredHeight: Math.min(content.implicitHeight + header.implicitHeight + Kirigami.Units.largeSpacing * 3,
-                                     Kirigami.Units.gridUnit * 40)
+    // Plasma remembers a popup's size, which would keep stale empty space or cut content off
+    // after the content changes. Pinning min = max makes the popup always fit its content.
+    readonly property real neededHeight: Math.min(content.implicitHeight + header.implicitHeight
+                                                  + Kirigami.Units.largeSpacing, Kirigami.Units.gridUnit * 40)
+    Layout.minimumHeight: neededHeight
+    Layout.preferredHeight: neededHeight
+    Layout.maximumHeight: neededHeight
 
     header: PlasmaExtras.PlasmoidHeading {
         RowLayout {
             anchors.fill: parent
+            spacing: Kirigami.Units.smallSpacing
             Kirigami.Heading {
                 level: 3
                 text: i18n("Claude usage")
                 Layout.fillWidth: true
-                Layout.leftMargin: Kirigami.Units.smallSpacing
+                elide: Text.ElideRight
             }
             PlasmaComponents.Label {
                 visible: !!(full.limits && full.limits.plan)
                 text: full.limits && full.limits.plan ? full.limits.plan.charAt(0).toUpperCase() + full.limits.plan.slice(1) : ""
                 opacity: 0.7
+                Layout.rightMargin: Kirigami.Units.smallSpacing
             }
             PlasmaComponents.ToolButton {
                 icon.name: "view-refresh"
@@ -47,6 +54,34 @@ PlasmaExtras.Representation {
         }
     }
 
+    // Section title used for both sections.
+    component SectionHeading: Kirigami.Heading {
+        level: 4
+        font.weight: Font.DemiBold
+        Layout.fillWidth: true
+        Layout.bottomMargin: Kirigami.Units.smallSpacing
+    }
+
+    // Small, dimmed explanatory text.
+    component Note: PlasmaComponents.Label {
+        font: Kirigami.Theme.smallFont
+        opacity: 0.7
+        wrapMode: Text.Wrap
+        Layout.fillWidth: true
+    }
+
+    // Table cell: first column left-aligned and stretching, numbers right-aligned.
+    component Cell: PlasmaComponents.Label {
+        property int column: 0
+        property bool heading: false
+        font.weight: heading ? Font.DemiBold : Font.Normal
+        opacity: heading ? 0.75 : 1
+        elide: column === 0 ? Text.ElideRight : Text.ElideNone
+        horizontalAlignment: column === 0 ? Text.AlignLeft : Text.AlignRight
+        Layout.fillWidth: column === 0
+        Layout.alignment: (column === 0 ? Qt.AlignLeft : Qt.AlignRight) | Qt.AlignVCenter
+    }
+
     contentItem: PlasmaComponents.ScrollView {
         id: scroll
         QQC2.ScrollBar.horizontal.policy: QQC2.ScrollBar.AlwaysOff
@@ -54,7 +89,7 @@ PlasmaExtras.Representation {
         ColumnLayout {
             id: content
             width: scroll.availableWidth
-            spacing: Kirigami.Units.largeSpacing
+            spacing: 0
 
             // ---------- errors ----------
             PlasmaComponents.Label {
@@ -63,18 +98,18 @@ PlasmaExtras.Representation {
                 color: Kirigami.Theme.negativeTextColor
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
+                Layout.topMargin: Kirigami.Units.largeSpacing
             }
 
             // ---------- plan limits ----------
             ColumnLayout {
                 visible: root.cfg.enableLimits
                 Layout.fillWidth: true
-                spacing: Kirigami.Units.mediumSpacing
+                Layout.topMargin: Kirigami.Units.largeSpacing
+                spacing: Kirigami.Units.largeSpacing
 
-                Kirigami.Heading {
-                    level: 5
+                SectionHeading {
                     text: i18n("Plan limits")
-                    opacity: 0.8
                 }
 
                 PlasmaComponents.Label {
@@ -111,40 +146,33 @@ PlasmaExtras.Representation {
                     }
                 }
 
-                PlasmaComponents.Label {
+                Note {
                     readonly property var rows: full.limits ? (full.limits.breakdown || []).filter(r => r.share > 0) : []
                     visible: rows.length > 0
-                    text: i18n("This week by app: %1",
-                               rows.map(r => r.name + " " + r.share + "%").join(" · "))
-                    font: Kirigami.Theme.smallFont
-                    opacity: 0.7
-                    wrapMode: Text.Wrap
-                    Layout.fillWidth: true
+                    text: i18n("This week by app: %1", rows.map(r => r.name + " " + r.share + "%").join(" · "))
                 }
             }
 
             Kirigami.Separator {
                 visible: root.cfg.enableLimits && root.cfg.enableLocal
                 Layout.fillWidth: true
+                Layout.topMargin: Kirigami.Units.largeSpacing * 2
+                Layout.bottomMargin: Kirigami.Units.smallSpacing
             }
 
             // ---------- local Claude Code logs ----------
             ColumnLayout {
                 visible: root.cfg.enableLocal
                 Layout.fillWidth: true
+                Layout.topMargin: Kirigami.Units.largeSpacing
                 spacing: Kirigami.Units.smallSpacing
 
-                Kirigami.Heading {
-                    level: 5
+                SectionHeading {
                     text: i18n("Claude Code on this computer")
-                    opacity: 0.8
+                    Layout.bottomMargin: 0
                 }
-                PlasmaComponents.Label {
+                Note {
                     text: i18n("From local logs. Cost is an API-price estimate, not what your plan bills.")
-                    font: Kirigami.Theme.smallFont
-                    opacity: 0.7
-                    wrapMode: Text.Wrap
-                    Layout.fillWidth: true
                 }
                 PlasmaComponents.Label {
                     visible: full.localError !== ""
@@ -154,24 +182,23 @@ PlasmaExtras.Representation {
                     Layout.fillWidth: true
                 }
 
+                // One grid for periods and models so the number columns line up.
                 GridLayout {
                     visible: !!full.local
                     columns: 4
-                    columnSpacing: Kirigami.Units.largeSpacing
-                    rowSpacing: Kirigami.Units.smallSpacing / 2
+                    columnSpacing: Kirigami.Units.largeSpacing * 2
+                    rowSpacing: Kirigami.Units.smallSpacing
                     Layout.fillWidth: true
-                    Layout.topMargin: Kirigami.Units.smallSpacing
+                    Layout.topMargin: Kirigami.Units.largeSpacing
 
                     Repeater {
                         model: [i18n("Period"), i18n("Requests"), i18n("Tokens"), i18n("Cost")]
-                        PlasmaComponents.Label {
+                        Cell {
                             required property string modelData
                             required property int index
                             text: modelData
-                            font.bold: true
-                            opacity: 0.8
-                            Layout.fillWidth: index === 0
-                            horizontalAlignment: index === 0 ? Text.AlignLeft : Text.AlignRight
+                            column: index
+                            heading: true
                         }
                     }
 
@@ -181,63 +208,58 @@ PlasmaExtras.Representation {
                             [i18n("Today"), full.local.today],
                             [i18n("Last 7 days"), full.local.last_7d],
                             [i18n("This month"), full.local.month]
-                        ].reduce((acc, r) => acc.concat([r[0], String(r[1].requests),
+                        ].reduce((acc, r) => acc.concat([r[0], r[1].requests.toLocaleString(Qt.locale(), "f", 0),
                                                           root.fmtTokens(r[1].total), root.fmtCost(r[1].cost)]), [])
                             : []
-                        PlasmaComponents.Label {
+                        Cell {
                             required property string modelData
                             required property int index
                             text: modelData
-                            Layout.fillWidth: index % 4 === 0
-                            horizontalAlignment: index % 4 === 0 ? Text.AlignLeft : Text.AlignRight
+                            column: index % 4
                         }
                     }
-                }
 
-                PlasmaComponents.Label {
-                    visible: !!(full.local && full.local.month.models.length > 0)
-                    text: i18n("By model, this month")
-                    font.bold: true
-                    opacity: 0.8
-                    Layout.topMargin: Kirigami.Units.smallSpacing
-                }
+                    Repeater {
+                        model: full.local && full.local.month.models.length > 0
+                               ? [i18n("Model, this month"), "", "", ""] : []
+                        Cell {
+                            required property string modelData
+                            required property int index
+                            text: modelData
+                            column: index
+                            heading: true
+                            Layout.topMargin: Kirigami.Units.largeSpacing
+                        }
+                    }
 
-                Repeater {
-                    model: full.local ? full.local.month.models : []
-                    delegate: RowLayout {
-                        required property var modelData
-                        Layout.fillWidth: true
-                        PlasmaComponents.Label {
-                            text: root.modelName(modelData.name)
-                            Layout.fillWidth: true
-                            elide: Text.ElideRight
-                        }
-                        PlasmaComponents.Label {
-                            text: root.fmtTokens(modelData.total)
-                            opacity: 0.8
-                        }
-                        PlasmaComponents.Label {
-                            text: modelData.priced ? root.fmtCost(modelData.cost) : i18n("no price")
-                            Layout.minimumWidth: Kirigami.Units.gridUnit * 3.5
-                            horizontalAlignment: Text.AlignRight
+                    Repeater {
+                        model: full.local ? full.local.month.models.reduce((acc, m) => acc.concat([
+                            root.modelName(m.name), m.requests.toLocaleString(Qt.locale(), "f", 0),
+                            root.fmtTokens(m.total), m.priced ? root.fmtCost(m.cost) : i18n("no price")]), [])
+                            : []
+                        Cell {
+                            required property string modelData
+                            required property int index
+                            text: modelData
+                            column: index % 4
                         }
                     }
                 }
             }
 
             // ---------- footer ----------
-            PlasmaComponents.Label {
+            Note {
                 visible: !!(full.limits && full.limits.age_seconds !== null)
                 text: full.limits ? i18n("Limits checked %1", root.fmtAge(full.limits.age_seconds)) : ""
-                font: Kirigami.Theme.smallFont
                 opacity: 0.6
-                Layout.topMargin: Kirigami.Units.smallSpacing
+                Layout.topMargin: Kirigami.Units.largeSpacing * 2
             }
 
             PlasmaComponents.Label {
                 visible: !root.hasData && root.runError === ""
                 text: root.busy ? i18n("Loading…") : i18n("No data yet")
                 opacity: 0.7
+                Layout.topMargin: Kirigami.Units.largeSpacing
             }
         }
     }

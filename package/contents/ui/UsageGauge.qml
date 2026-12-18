@@ -8,6 +8,7 @@ Canvas {
 
     property real outerValue: -1
     property real innerValue: -1
+    property bool single: false     // one thicker ring only (outerValue)
     property color outerColor: Kirigami.Theme.highlightColor
     property color innerColor: Kirigami.Theme.highlightColor
     property color trackColor: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g,
@@ -43,11 +44,11 @@ Canvas {
         const size = Math.min(width, height)
         if (size <= 0) return
         const cx = width / 2, cy = height / 2
-        const lw = Math.max(2, size * 0.14)
+        const lw = Math.max(2, size * (single ? 0.2 : 0.14))
         const rOuter = size / 2 - lw / 2 - 0.5
         const rInner = rOuter - lw * 1.45
         ring(ctx, cx, cy, rOuter, lw, outerValue, outerColor)
-        if (rInner > lw / 2)
+        if (!single && rInner > lw / 2)
             ring(ctx, cx, cy, rInner, lw, innerValue, innerColor)
     }
 }

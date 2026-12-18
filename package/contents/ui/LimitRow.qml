@@ -12,7 +12,7 @@ ColumnLayout {
     property string resetsAt: ""
     property bool showDay: false
 
-    spacing: Kirigami.Units.smallSpacing / 2
+    spacing: Kirigami.Units.smallSpacing
     Layout.fillWidth: true
 
     RowLayout {
