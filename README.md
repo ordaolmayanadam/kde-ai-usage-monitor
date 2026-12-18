@@ -4,11 +4,23 @@ A panel widget that shows your Claude plan limits (5-hour session and weekly) an
 Claude Code token usage on this computer.
 
 - **Panel:** a double-ring icon (outer = 5-hour limit, inner = weekly limit) and/or
-  text such as `5h 11% · 7d 7%`. You choose which parts appear.
+  the values, labelled with text, icons or mini gauges. You choose which parts appear.
 - **Popup (click):** bars for the 5-hour, weekly and per-model weekly limits with reset
   times, the weekly split by app (Claude Code / chats), and Claude Code tokens and
   estimated cost for the last 5 hours, today, 7 days and this month, per model.
 - Middle-click the panel item, or use "Refresh Now" in its menu, to update immediately.
+
+## Screenshots
+
+Panel item, by *Value labels* setting:
+
+| Style | Panel |
+| --- | --- |
+| Text | <img src="docs/screenshots/panel-text.png" width="145" alt="5h 13% · 7d 7%"> |
+| Icons | <img src="docs/screenshots/panel-icons.png" width="145" alt="Chronometer icon 13%, calendar icon 7%"> |
+| Mini gauges | <img src="docs/screenshots/panel-gauges.png" width="145" alt="Small ring 13%, small ring 7%"> |
+| None | <img src="docs/screenshots/panel-none.png" width="145" alt="13% · 7%"> |
+| Text, with the double-ring icon | <img src="docs/screenshots/panel-ring.png" width="145" alt="Double ring, 5h 13% · 7d 7%"> |
 
 ## Install
 
