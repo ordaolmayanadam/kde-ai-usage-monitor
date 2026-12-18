@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Category": "System Information",
+        "Description": "Claude 5-hour and weekly plan limits, plus Claude Code token usage and cost",
+        "EnabledByDefault": true,
+        "Icon": "utilities-system-monitor",
+        "Id": "local.aiusagemonitor",
+        "License": "GPL-2.0-or-later",
+        "Name": "AI Usage Monitor",
+        "Version": "1.0.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
